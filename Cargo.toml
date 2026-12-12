@@ -1,0 +1,13 @@
+[package]
+name = "deckcore"
+version = "0.0.1"
+edition = "2021"
+description = "Steam Deck frame-time capture and TDP, GPU clock, fps cap and scaling control"
+license = "BSD-3-Clause"
+publish = false
+
+[features]
+# Off by default, so a read-only consumer cannot call the write path.
+write = []
+
+[dependencies]
