@@ -1,3 +1,6 @@
+use std::path::Path;
+
+use crate::sysfs::{DeckGpu, HWMON_ROOT};
 use crate::{Error, Result};
 
 /// Placeholder TDP limits in milliwatts. Confirm against the device before writing.
@@ -19,11 +22,20 @@ pub struct Scaling {
     pub filter: ScalingFilter,
 }
 
+/// How the GPU clock is managed. A fixed clock is a range with equal ends.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GpuClock {
+    /// The driver picks the clock from the load.
+    Auto,
+    /// The driver picks the clock within manual limits.
+    Range { min_mhz: u32, max_mhz: u32 },
+}
+
 /// `None` means "unknown" when read and "leave unchanged" when written.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Settings {
     pub tdp_mw: Option<u32>,
-    pub gpu_clock_mhz: Option<u32>,
+    pub gpu_clock: Option<GpuClock>,
     pub fps_cap: Option<u32>,
     pub scaling: Option<Scaling>,
 }
@@ -53,12 +65,18 @@ pub trait WriteControls: ReadControls {
     fn write(&mut self, settings: &Settings) -> Result<()>;
 }
 
-/// Placeholder for the on-device controls.
+/// The on-device controls. Reads TDP and GPU clock; the fps cap and scaling always read
+/// as `None` for now, and writing is not implemented.
 pub struct DeckControls;
 
 impl ReadControls for DeckControls {
     fn read(&self) -> Result<Settings> {
-        Err(Error::NotImplemented("reading controls"))
+        let gpu = DeckGpu::find(Path::new(HWMON_ROOT))?;
+        Ok(Settings {
+            tdp_mw: gpu.tdp_mw()?,
+            gpu_clock: gpu.gpu_clock()?,
+            ..Default::default()
+        })
     }
 }
 
